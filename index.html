@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BerryChats / GhostX — Single HTML</title>
+
+<!-- Optional Firebase SDKs (only used if you fill firebaseConfig below) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+
+<style>
+  :root{
+    --bg-light:#ece5dd; --header-green:#075e54; --accent:#25d366;
+    --bubble-user:#dcf8c6; --bubble-other:#fff; --text:#222;
+    --dark-bg:#0f1113; --dark-panel:#111; --blue-bg:#e8f0ff; --blue-header:#1e6fd8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg-light);color:var(--text)}
+  .page{display:none;padding:12px}
+  .auth-box{max-width:420px;margin:36px auto;padding:18px;background:#fff;border-radius:10px;box-shadow:0 6px 30px rgba(0,0,0,.08)}
+  .auth-box input{width:100%;padding:10px;margin:8px 0;border-radius:8px;border:1px solid #ddd}
+  .auth-box button{width:100%;padding:10px;border-radius:8px;border:none;background:var(--header-green);color:#fff;cursor:pointer}
+  .container{max-width:1100px;margin:10px auto;border-radius:10px;display:flex;flex-direction:column;height:88vh;border:1px solid #ddd;background:#fff;overflow:hidden}
+  .header{background:var(--header-green);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:12px}
+  .header img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #fff}
+  .header .meta b{display:block}
+  .top-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .status-dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:gray}
+  .typing-indicator{font-size:13px;color:#fff;padding:6px;border-radius:8px;background:rgba(255,255,255,0.08)}
+  .main{display:flex;flex:1;min-height:0}
+  .left{width:280px;border-right:1px solid #eee;display:flex;flex-direction:column}
+  .panel{padding:12px;overflow:auto}
+  .group-list .item{padding:8px;border-radius:8px;margin-bottom:8px;background:#f6f6f6;cursor:pointer}
+  .friend-list .item{padding:8px;border-radius:8px;margin-bottom:8px;background:#fff;border:1px solid #eee;cursor:pointer}
+  .chat-column{flex:1;display:flex;flex-direction:column;min-width:0}
+  .search-bar{padding:8px;background:#f7f7f7;display:flex;gap:8px;align-items:center}
+  .search-bar input{flex:1;padding:8px;border-radius:20px;border:1px solid #ddd}
+  .group-bar{display:flex;gap:8px;padding:8px;overflow-x:auto;background:#128c7e}
+  .group-bar button{padding:8px 12px;border-radius:20px;border:none;background:#25d366;color:#fff;cursor:pointer;white-space:nowrap}
+  .chat-area{flex:1;padding:12px;overflow:auto;background:#ece5dd;display:flex;flex-direction:column;gap:8px;min-height:0}
+  .msg{max-width:76%;padding:10px 14px;border-radius:14px;word-wrap:break-word;box-shadow:0 2px 6px rgba(0,0,0,.03);position:relative}
+  .msg.me{align-self:flex-end;background:var(--bubble-user)}
+  .msg.other{align-self:flex-start;background:var(--bubble-other)}
+  .msg .who{font-weight:700;margin-bottom:6px;font-size:13px}
+  .msg .reply{font-size:12px;color:#555;margin-bottom:6px;border-left:2px solid #888;padding-left:6px}
+  .msg audio{margin-top:6px;width:100%}
+  .input-area{display:flex;padding:12px;border-top:1px solid #ddd;gap:8px;align-items:center;background:#fff}
+  .input-area input[type=text]{flex:1;padding:10px;border:1px solid #ddd;border-radius:20px}
+  .btn{padding:10px 14px;border-radius:8px;border:none;background:var(--header-green);color:#fff;cursor:pointer}
+  .small{padding:8px 10px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer}
+  .profile-mini img{width:80px;height:80px;border-radius:50%;object-fit:cover}
+  .footer-note{text-align:center;padding:8px;font-size:13px;color:#666}
+  .back-small{background:#128c7e;color:#fff;border:none;padding:6px 10px;border-radius:8px;cursor:pointer}
+  .hidden{display:none}
+  .highlight{background:yellow}
+  @media(max-width:900px){.left{display:none}.right-col{display:none}.container{height:100vh;margin:0;border-radius:0}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="page">
+  <div class="auth-box">
+    <h2 style="margin:0 0 8px">BerryChats — Login</h2>
+    <input id="logPhone" placeholder="Phone number (digits)">
+    <input id="logPass" type="password" placeholder="Password">
+    <div style="display:flex;gap:8px">
+      <button onclick="loginUser()">Login</button>
+      <button onclick="showRegister()" class="back-small">Register</button>
+    </div>
+    <div style="margin-top:10px;color:#666;font-size:13px">©2025 Powered by BerrySon</div>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div id="registerPage" class="page">
+  <div class="auth-box">
+    <h2 style="margin:0 0 8px">Create account</h2>
+    <input id="regName" placeholder="Full name">
+    <input id="regPhone" placeholder="Phone number">
+    <input id="regPass" type="password" placeholder="Password">
+    <input id="regStatus" placeholder="Status (optional)">
+    <input id="regPic" type="file" accept="image/*">
+    <div style="display:flex;gap:8px">
+      <button onclick="registerUser()">Create</button>
+      <button onclick="showLogin()" class="back-small">Back</button>
+    </div>
+    <div style="margin-top:10px;color:#666;font-size:13px">©2025 Powered by BerrySon</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appRoot" class="page" style="display:none">
+  <div class="container">
+    <div class="header">
+      <img id="userPic" src="" alt="avatar">
+      <div class="meta">
+        <b id="headerName">BerryChats</b>
+        <small id="headerStatus">status</small>
+      </div>
+
+      <div class="top-right">
+        <div id="lastSeenText" style="font-size:13px;color:#fff">Last seen: --</div>
+        <div id="onlineIndicator" style="display:flex;align-items:center;gap:6px">
+          <span id="presenceDot" class="status-dot"></span>
+          <small id="presenceText" style="color:#fff">Offline</small>
+        </div>
+        <div id="typingBox" class="typing-indicator hidden">Someone is typing...</div>
+
+        <button class="small" onclick="showFriends()">👥</button>
+        <button class="small" onclick="showGroups()">🗂</button>
+        <button class="small" onclick="showSettings()">⚙</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <!-- LEFT -->
+      <div class="left">
+        <div class="panel">
+          <div style="margin-bottom:10px">
+            <input id="newGroupInput" placeholder="New group name" style="width:100%;padding:8px;border-radius:8px;border:1px solid #ddd">
+            <button class="btn" style="margin-top:8px;width:100%" onclick="createGroup()">Create group</button>
+          </div>
+
+          <h4>Groups</h4>
+          <div id="groupList" class="group-list"></div>
+          <hr>
+          <h4>Friends</h4>
+          <div id="friendList" class="friend-list"></div>
+        </div>
+      </div>
+
+      <!-- MIDDLE (chat) -->
+      <div class="chat-column">
+        <div class="search-bar">
+          <input id="searchInput" placeholder="Search messages..." oninput="renderMessages()">
+          <button class="small" onclick="renderMessages()">Search</button>
+        </div>
+
+        <div id="groupBar" class="group-bar"></div>
+
+        <div id="chatArea" class="chat-area"></div>
+
+        <div class="input-area">
+          <input id="msgInput" type="text" placeholder="Type a message..." oninput="onTyping()" onkeydown="if(event.key==='Enter'){sendMsg();event.preventDefault();}">
+          <button class="btn" id="sendBtn" onclick="sendMsg()">Send</button>
+          <button class="small" id="recBtn" onclick="startRecording()">🎤</button>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="right-col" style="width:280px;border-left:1px solid #eee;padding:12px;overflow:auto">
+        <div class="profile-mini" style="text-align:center">
+          <img id="miniPic" src="" style="width:90px;height:90px;border-radius:50%;display:block;margin:0 auto 8px;">
+          <b id="miniName">User</b>
+          <div id="miniPhone">+000</div>
+          <div id="miniStatus">Status</div>
+        </div>
+
+        <hr>
+        <h4>Settings</h4>
+        <div>
+          <label>Theme</label>
+          <select id="themeSelect" onchange="applyTheme(this.value)">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="blue">Blue</option>
+          </select>
+        </div>
+
+        <div style="margin-top:12px">
+          <button class="small" onclick="logout()" style="background:#ff6b6b;color:#fff">Logout</button>
+        </div>
+        <div class="footer-note">©2025 Powered by BerrySon</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FRIENDS PAGE -->
+<div id="friendsPage" class="page">
+  <div class="auth-box">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <button class="back-small" onclick="showApp()">←</button>
+      <h3 style="margin:0">Friends</h3>
+    </div>
+    <div id="friendPanel"></div>
+    <input id="addFriendPhone" placeholder="Phone number to add">
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button onclick="addFriend()">Add friend</button>
+      <button onclick="showApp()" class="back-small">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- GROUPS PAGE -->
+<div id="groupsPage" class="page">
+  <div class="auth-box">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <button class="back-small" onclick="showApp()">←</button>
+      <h3 style="margin:0">Groups</h3>
+    </div>
+    <div id="groupsPanel"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button onclick="showApp()" class="back-small">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS PAGE -->
+<div id="settingsPage" class="page">
+  <div class="auth-box">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <button class="back-small" onclick="showApp()">←</button>
+      <h3 style="margin:0">Settings</h3>
+    </div>
+    <p>©2025 Powered by BerrySon</p>
+  </div>
+</div>
+
+<script>
+/* ============================
+   Single-file BerryChats (demo)
+   - Works with Firebase if you supply firebaseConfig below
+   - Otherwise falls back to localStorage demo
+   ============================ */
+
+/* =============== FIREBASE CONFIG ===============
+Replace the values below with your Firebase project's config
+If you leave the object as null or empty, the app will use localStorage demo mode.
+*/
+const firebaseConfig = null;
+/* Example:
+const firebaseConfig = {
+  apiKey: "API_KEY",
+  authDomain: "PROJECT_ID.firebaseapp.com",
+  databaseURL: "https://PROJECT_ID-default-rtdb.firebaseio.com",
+  projectId: "PROJECT_ID",
+  storageBucket: "PROJECT_ID.appspot.com",
+  messagingSenderId: "SENDER_ID",
+  appId: "APP_ID"
+};
+*/
+
+// Firebase init (if config provided)
+let fbEnabled = false, db = null, storage = null, firebaseApp = null;
+if(firebaseConfig && typeof firebase !== 'undefined'){
+  try {
+    firebaseApp = firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    storage = firebase.storage();
+    fbEnabled = true;
+    console.log('Firebase enabled');
+  } catch(e){
+    console.warn('Firebase init failed', e);
+    fbEnabled = false;
+  }
+}
+
+/* =============== UI NAV =============== */
+function hideAll(){ document.querySelectorAll('.page').forEach(el=>el.style.display='none'); document.getElementById('appRoot').style.display='none'; }
+function showLogin(){ hideAll(); document.getElementById('loginPage').style.display='block'; }
+function showRegister(){ hideAll(); document.getElementById('registerPage').style.display='block'; }
+function showApp(){ hideAll(); document.getElementById('appRoot').style.display='block'; }
+function showFriends(){ hideAll(); document.getElementById('friendsPage').style.display='block'; loadFriendPanel(); }
+function showGroups(){ hideAll(); document.getElementById('groupsPage').style.display='block'; loadGroupsPanel(); }
+function showSettings(){ hideAll(); document.getElementById('settingsPage').style.display='block'; }
+
+/* =============== Data model (local fallback) =============== */
+const LS_USERS = 'bc_users';
+const LS_LOGGED = 'bc_logged';
+const LS_GROUPS = 'bc_groups';
+const LS_MESSAGES = 'bc_messages';
+
+/* ensure structures */
+function ensureLocal(){
+  if(!localStorage.getItem(LS_USERS)) localStorage.setItem(LS_USERS, JSON.stringify([]));
+  if(!localStorage.getItem(LS_GROUPS)) localStorage.setItem(LS_GROUPS, JSON.stringify({ "General": [] }));
+  if(!localStorage.getItem(LS_MESSAGES)) localStorage.setItem(LS_MESSAGES, JSON.stringify({ "group_General": [] }));
+}
+ensureLocal();
+
+/* =============== Auth (register/login) =============== */
+function registerUser(){
+  const name = document.getElementById('regName').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const pass = document.getElementById('regPass').value;
+  const status = document.getElementById('regStatus').value || '';
+  const picFile = document.getElementById('regPic').files[0];
+
+  if(!name || !phone || !pass) return alert('Please fill required fields');
+
+  function saveUser(picData){
+    if(fbEnabled){
+      db.ref('users/'+phone).set({name,phone,password:pass,status,picture:picData}).then(()=>{
+        alert('Account created — login');
+        showLogin();
+      }).catch(e=>alert('Firebase error: '+e.message));
+    } else {
+      const users = JSON.parse(localStorage.getItem(LS_USERS));
+      if(users.find(u=>u.phone===phone)) return alert('Phone already registered');
+      users.push({name,phone,password:pass,status,picture:picData,friends:[]});
+      localStorage.setItem(LS_USERS, JSON.stringify(users));
+      alert('Account created — login');
+      showLogin();
+    }
+  }
+
+  if(picFile){
+    const r = new FileReader();
+    r.onload = e => saveUser(e.target.result);
+    r.readAsDataURL(picFile);
+  } else {
+    saveUser('');
+  }
+}
+
+function loginUser(){
+  const phone = document.getElementById('logPhone').value.trim();
+  const pass = document.getElementById('logPass').value;
+  if(!phone || !pass) return alert('Enter phone and password');
+
+  if(fbEnabled){
+    db.ref('users/'+phone).get().then(snap=>{
+      const u = snap.val();
+      if(!u) return alert('No account');
+      if(u.password !== pass) return alert('Wrong password');
+      localStorage.setItem(LS_LOGGED, phone);
+      startAppForUser(u, phone);
+    }).catch(e=>alert('Firebase error: '+e.message));
+  } else {
+    const users = JSON.parse(localStorage.getItem(LS_USERS));
+    const u = users.find(x=>x.phone===phone && x.password===pass);
+    if(!u) return alert('No account or wrong credentials');
+    localStorage.setItem(LS_LOGGED, phone);
+    startAppForUser(u, phone);
+  }
+}
+
+/* =============== App Bootstrap =============== */
+let currentUser = null;
+let currentUserPhone = localStorage.getItem(LS_LOGGED) || null;
+let currentChatId = 'group_General'; // default
+let currentChatLabel = 'General';
+let typingTimer = null;
+
+function startAppForUser(userObj, phone){
+  currentUser = userObj;
+  currentUserPhone = phone;
+  // UI profile
+  document.getElementById('miniName').textContent = currentUser.name;
+  document.getElementById('miniPhone').textContent = phone;
+  document.getElementById('miniStatus').textContent = currentUser.status || '';
+  document.getElementById('miniPic').src = currentUser.picture || '';
+  document.getElementById('userPic').src = currentUser.picture || '';
+  document.getElementById('headerName').textContent = currentUser.name;
+  document.getElementById('headerStatus').textContent = currentUser.status || '';
+  showApp();
+  requestNotificationPermission();
+  loadGroupsUI();
+  loadFriendListUI();
+  attachMessageListenerForCurrentChat();
+  if(fbEnabled) setupPresence();
+}
+
+function logout(){
+  if(fbEnabled && currentUserPhone){
+    db.ref('presence/'+currentUserPhone).set({online:false,ts:Date.now()});
+  }
+  localStorage.removeItem(LS_LOGGED);
+  currentUser = null; currentUserPhone = null;
+  hideAll(); showLogin();
+}
+
+/* Auto login if local saved */
+if(currentUserPhone){
+  if(fbEnabled){
+    db.ref('users/'+currentUserPhone).get().then(snap=>{
+      if(snap.exists()) startAppForUser(snap.val(), currentUserPhone);
+      else showLogin();
+    });
+  } else {
+    const users = JSON.parse(localStorage.getItem(LS_USERS));
+    const u = users.find(x=>x.phone===currentUserPhone);
+    if(u) startAppForUser(u, currentUserPhone); else showLogin();
+  }
+} else showLogin();
+
+/* =============== Groups & Friends =============== */
+function createGroup(){
+  const name = document.getElementById('newGroupInput').value.trim();
+  if(!name) return alert('Enter group name');
+  if(fbEnabled){
+    db.ref('groups/'+name).set({created:Date.now()}).then(()=>{ loadGroupsUI(); alert('Group created');});
+  } else {
+    const gs = JSON.parse(localStorage.getItem(LS_GROUPS));
+    if(gs[name]) return alert('Group exists');
+    gs[name] = [];
+    localStorage.setItem(LS_GROUPS, JSON.stringify(gs));
+    const msgs = JSON.parse(localStorage.getItem(LS_MESSAGES));
+    msgs['group_'+name] = [];
+    localStorage.setItem(LS_MESSAGES, JSON.stringify(msgs));
+    loadGroupsUI();
+    alert('Group created');
+  }
+}
+
+function loadGroupsUI(){
+  const container = document.getElementById('groupList'); container.innerHTML='';
+  if(fbEnabled){
+    db.ref('groups').get().then(snap=>{
+      const gdata = snap.val() || {};
+      Object.keys(gdata).forEach(g=>{
+        const d = document.createElement('div'); d.className='item'; d.textContent=g; d.onclick=()=>joinGroup(g);
+        container.appendChild(d);
+      });
+      // ensure General exists
+      if(!Object.keys(gdata).length) db.ref('groups/General').set({created:Date.now()});
+      buildGroupBar();
+    });
+  } else {
+    const gs = JSON.parse(localStorage.getItem(LS_GROUPS));
+    Object.keys(gs).forEach(g=>{
+      const d = document.createElement('div'); d.className='item'; d.textContent=g; d.onclick=()=>joinGroup(g);
+      container.appendChild(d);
+    });
+    buildGroupBar();
+  }
+}
+
+function buildGroupBar(){
+  const bar = document.getElementById('groupBar'); bar.innerHTML='';
+  if(fbEnabled){
+    db.ref('groups').get().then(snap=>{
+      const gdata = snap.val() || {};
+      Object.keys(gdata).forEach(g=>{
+        const btn = document.createElement('button'); btn.textContent=g; btn.onclick=()=>joinGroup(g);
+        bar.appendChild(btn);
+      });
+    });
+  } else {
+    const gs = JSON.parse(localStorage.getItem(LS_GROUPS));
+    Object.keys(gs).forEach(g=>{
+      const btn = document.createElement('button'); btn.textContent=g; btn.onclick=()=>joinGroup(g);
+      bar.appendChild(btn);
+    });
+  }
+}
+
+function joinGroup(groupName){
+  currentChatId = 'group_' + groupName;
+  currentChatLabel = groupName;
+  document.getElementById('headerName').textContent = groupName;
+  document.getElementById('headerStatus').textContent = 'Group chat';
+  attachMessageListenerForCurrentChat();
+  showApp();
+}
+
+/* Friends */
+function loadFriendListUI(){
+  const el = document.getElementById('friendList'); el.innerHTML='';
+  if(fbEnabled){
+    db.ref('users/'+currentUserPhone+'/friends').get().then(snap=>{
+      const arr = snap.val() || [];
+      if(arr.length===0) el.textContent='No friends yet';
+      arr.forEach(p=>{
+        db.ref('users/'+p).get().then(snap2=>{
+          const v = snap2.val() || {name:p};
+          const d = document.createElement('div'); d.className='item'; d.textContent = v.name + ' ('+p+')'; d.onclick=()=>startPrivateChat(p,v.name);
+          el.appendChild(d);
+        });
+      });
+    });
+  } else {
+    const users = JSON.parse(localStorage.getItem(LS_USERS));
+    const me = users.find(u=>u.phone===currentUserPhone);
+    const arr = me && me.friends ? me.friends : [];
+    if(arr.length===0) el.textContent='No friends yet';
+    arr.forEach(p=>{
+ 
